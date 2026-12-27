@@ -8,15 +8,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+- { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; }
         body { font-family: 'Lato', sans-serif; background-color: #fff; color: #333; line-height: 1.6; overflow-x: hidden; }
         .mobile-container { max-width: 600px; margin: 0 auto; background-color: #fff; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1); position: relative; padding-bottom: 0; }
         
         /* HEADER NERO/ORO */
-        header { background-color: #1a1a1a; color: #d4af37; text-align: center; padding: 30px 10px; position: relative; background-image: radial-gradient(#333 15%, transparent 16%), radial-gradient(#333 15%, transparent 16%); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
-        h1 { font-family: 'Great Vibes', cursive; font-size: 2.8rem; line-height: 1.2; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); word-wrap: break-word; }
-        .subtitle { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #fff; margin-top: 5px; } /* Sottotitolo ORO */
+        header { background-color: #1a1a1a; color: #d4af37; text-align: center; padding: 30px 10px; position: relative; overflow: hidden; background-image: radial-gradient(#333 15%, transparent 16%), radial-gradient(#333 15%, transparent 16%); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
+        #fireworks-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+        h1 { font-family: 'Great Vibes', cursive; font-size: 2.8rem; line-height: 1.2; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); word-wrap: break-word; position: relative; z-index: 2; }
+        .subtitle { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #fff; margin-top: 5px; position: relative; z-index: 2; } /* Sottotitolo ORO */
         
         /* NAVBAR NERA */
         nav { position: sticky; top: 0; background-color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 1000; padding: 10px 0; border-bottom: 2px solid #d4af37; width: 100%; }
@@ -47,8 +48,9 @@
 <body>
 <div class="mobile-container">
     <header>
+        <canvas id="fireworks-canvas"></canvas>
         <h1>Ristorante " Nonna Lena"</h1>
-        <p class="subtitle">Menu Capodanno 2025</p>
+        <p class="subtitle">Menu Capodanno 2026</p>
     </header>
     <nav>
         <ul>
@@ -106,6 +108,79 @@
         navLinks.forEach(link => { link.classList.remove('active'); if (currentSectionId && link.getAttribute('href') === '#' + currentSectionId) { link.classList.add('active'); } });
     }
     window.addEventListener('scroll', onScroll); onScroll();
+
+    // Animazione fuochi d'artificio nell'header
+    (function() {
+        const canvas = document.getElementById('fireworks-canvas');
+        const ctx = canvas.getContext('2d');
+        const header = canvas.parentElement;
+
+        function resize() {
+            canvas.width = header.offsetWidth;
+            canvas.height = header.offsetHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        const colors = ['#d4af37', '#ffd700', '#fff5cc', '#f0e68c', '#ffae42', '#ffffff'];
+        let particles = [];
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 2.5 + 0.5;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.02 + 0.012;
+                this.size = Math.random() * 2.2 + 0.8;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.03; // leggera gravità
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(this.alpha, 0);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function createBurst() {
+            const x = Math.random() * (canvas.width * 0.8) + canvas.width * 0.1;
+            const y = Math.random() * (canvas.height * 0.65) + canvas.height * 0.15;
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const count = 24 + Math.floor(Math.random() * 14);
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, Math.random() > 0.3 ? color : '#ffffff'));
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        createBurst();
+        setInterval(createBurst, 1100);
+        animate();
+    })();
 </script>
 </body>
 </html>
